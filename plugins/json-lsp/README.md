@@ -14,4 +14,4 @@ claude plugin install json-lsp@devops-lsp
 
 The hooks also need `jq` and `git` on your PATH. It covers `.json` and `.jsonc`.
 
-The server validates a file against its JSON Schema. `package.json`, `tsconfig.json`, `jsconfig.json`, `composer.json`, and `.eslintrc.json` are associated by filename already; add more in `plugins/json-lsp/.lsp.json` under `settings.json.schemas`. [The marketplace README](../../README.md) has the full dependency list, the schema notes, and how to turn the gate on.
+The server validates a file against its JSON Schema. `package.json`, `tsconfig.json`, `jsconfig.json`, and `.eslintrc.json` are associated by filename already; add more in `plugins/json-lsp/.lsp.json` under `settings.json.schemas`. [The marketplace README](../../README.md) has the full dependency list, the schema notes, and how to turn the gate on.

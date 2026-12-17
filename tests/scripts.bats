@@ -62,16 +62,6 @@ feed() {
 	[ -z "$output" ]
 }
 
-@test "php-notify reports a parse error and never modifies the file" {
-	command -v php >/dev/null 2>&1 || skip "php not installed"
-	printf '<?php\n$x = ;\n' >"$WORK/bad.php"
-	before="$(cat "$WORK/bad.php")"
-	feed "$REPO/plugins/php-lsp/scripts/php-notify.sh" "{\"tool_input\":{\"file_path\":\"$WORK/bad.php\"}}"
-	[ "$status" -eq 0 ]
-	printf '%s' "$output" | jq -e '.hookSpecificOutput.additionalContext | contains("syntax error")' >/dev/null
-	[ "$(cat "$WORK/bad.php")" = "$before" ]
-}
-
 @test "json-notify reports a prettier problem and never modifies the file" {
 	command -v prettier >/dev/null 2>&1 || skip "prettier not installed"
 	printf '{ "broken": , }\n' >"$WORK/bad.json"

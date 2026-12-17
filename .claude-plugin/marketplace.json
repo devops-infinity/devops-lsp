@@ -5,7 +5,7 @@
     "name": "DevOps",
     "email": "sazzad@devops.bd"
   },
-  "description": "A DevOps marketplace of Claude Code language-server plugins. Add it once and use the same TypeScript, JavaScript, Rust, Python, shell, PHP, JSON, and YAML support in every project.",
+  "description": "A DevOps marketplace of Claude Code language-server plugins. Add it once and use the same TypeScript, JavaScript, Rust, Python, shell, JSON, and YAML support in every project.",
   "plugins": [
     {
       "name": "typescript-lsp",
@@ -44,17 +44,6 @@
       "name": "shell-lsp",
       "source": "./plugins/shell-lsp",
       "description": "Shell script code intelligence, plus a notify-only layer: a shellcheck check after edits and a shellcheck check script. No automatic fixes.",
-      "version": "1.0.0",
-      "author": {
-        "name": "DevOps",
-        "email": "sazzad@devops.bd"
-      },
-      "category": "development"
-    },
-    {
-      "name": "php-lsp",
-      "source": "./plugins/php-lsp",
-      "description": "PHP code intelligence, plus a notify-only layer: a php -l parse check after edits and a PHPStan check script. No automatic fixes.",
       "version": "1.0.0",
       "author": {
         "name": "DevOps",

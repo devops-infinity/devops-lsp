@@ -28,10 +28,6 @@
             "url": "https://www.schemastore.org/jsconfig.json"
           },
           {
-            "fileMatch": ["composer.json"],
-            "url": "https://getcomposer.org/schema.json"
-          },
-          {
             "fileMatch": [".eslintrc", ".eslintrc.json"],
             "url": "https://www.schemastore.org/eslintrc.json"
           }

@@ -10,7 +10,7 @@ You have a JSON language server (vscode-json-language-server), and it is read-on
 ## Before you edit
 
 - Hover a property to read its description and its type from the schema rather than guessing.
-- Check the file's schema first. A `$schema` key in the file, or a match in the server's schema list, decides which schema validates it. `package.json`, `tsconfig.json`, `jsconfig.json`, `composer.json`, and `.eslintrc.json` are associated already.
+- Check the file's schema first. A `$schema` key in the file, or a match in the server's schema list, decides which schema validates it. `package.json`, `tsconfig.json`, `jsconfig.json`, and `.eslintrc.json` are associated already.
 - Never add a `$schema` key just to get validation. It changes the file, and the program that reads the JSON may reject the unknown key. Add the association in the plugin's `.lsp.json` settings instead.
 
 ## After you edit

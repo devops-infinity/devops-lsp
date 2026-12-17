@@ -1,6 +1,6 @@
 # devops-lsp
 
-A Claude Code plugin marketplace for TypeScript, JavaScript, Rust, Python, shell, and PHP language servers.
+A Claude Code plugin marketplace for TypeScript, JavaScript, Rust, Python, shell, JSON, and YAML language servers.
 
 Add it once and every repository you open gets code intelligence from a real language server, plus a notify layer that checks each edit and reports what it finds. Nothing is ever fixed or formatted automatically: the plugins surface failures, and the fixing stays with you and Claude. The plugins are independent, so you install only the languages you use.
 
@@ -8,13 +8,12 @@ Add it once and every repository you open gets code intelligence from a real lan
 - [`rust-lsp`](plugins/rust-lsp/README.md): `rust-analyzer`, with a `rustfmt` parse check after edits and a `cargo clippy` gate.
 - [`python-lsp`](plugins/python-lsp/README.md): `basedpyright`, with a `ruff check` after edits and a `basedpyright` gate.
 - [`shell-lsp`](plugins/shell-lsp/README.md): `bash-language-server`, with a `shellcheck` check after edits and a `shellcheck` gate.
-- [`php-lsp`](plugins/php-lsp/README.md): `intelephense`, with a `php -l` parse check after edits and a `PHPStan` gate.
 - [`json-lsp`](plugins/json-lsp/README.md): the VS Code JSON language server, with a `prettier --check` after edits and over the changed files as a gate.
 - [`yaml-lsp`](plugins/yaml-lsp/README.md): `yaml-language-server`, with a `prettier --check` after edits and a `yamllint` plus `prettier --check` gate.
 
 ## Status
 
-Seven plugins, each at version 1.0.0. The marketplace is MIT-licensed.
+Six plugins, each at version 1.0.0. The marketplace is MIT-licensed.
 
 ## Contents
 
@@ -107,28 +106,6 @@ The per-edit check runs `shellcheck` on every shell file Claude edits and report
 
 `.zsh` is deliberately unmapped. shellcheck can't parse zsh, so pointing the server at zsh files yields parse errors rather than findings. Zsh scripts are left alone entirely.
 
-### For php-lsp
-
-The server from Bun, the PHP tools from Composer:
-
-```sh
-bun add -g intelephense@1.18.5
-composer global require phpstan/phpstan
-```
-
-- `intelephense` is the server. It needs Node, not PHP.
-- `php` must be on your `PATH` for the per-edit parse check.
-- `phpstan` backs the gate script, preferring the project's own copy.
-- `jq` and `git` are needed by the hooks.
-
-PHP 8.3 or newer is required.
-
-Intelephense is proprietary freemium. The free tier covers everything an agent uses: go to definition, find references, hover, and document and workspace symbols. The paid tier gates rename, code actions, code lens, and inlay hints, features that matter in an editor and not to Claude. Nothing here requires a key, and the plugin never ships one. If you own a licence, drop it at `~/.config/intelephense/global/licence.txt` and the server picks it up.
-
-Intelephense's diagnostics are turned off. It has no framework awareness, and on Eloquent magic methods, facades, and Filament's fluent builders it reports "undefined method" on code that is correct. PHPStan owns diagnostics instead, which keeps one owner per job and removes a large false-positive source in a single setting.
-
-Blade is not mapped and `.inc` is not claimed. Blade's `@directive` syntax is not PHP, so handing `.blade.php` to a PHP parser produces garbage; the templates are also excluded from Intelephense's index, since its `*.php` glob would pull them in. `.inc` is used for plenty of things that are not PHP.
-
 ### For json-lsp
 
 The server and the formatter from Bun:
@@ -141,7 +118,7 @@ bun add -g vscode-langservers-extracted@4.10.0 prettier@3.9.9
 - `prettier` backs both the per-edit check and the gate.
 - `jq` and `git` are needed by the hooks.
 
-The server validates a file against its JSON Schema and ships associations for `package.json`, `tsconfig.json`, `jsconfig.json`, `composer.json`, and `.eslintrc.json`. Unlike the YAML server it does not read the SchemaStore catalog on its own, so add any further association under `settings.json.schemas` in `plugins/json-lsp/.lsp.json`.
+The server validates a file against its JSON Schema and ships associations for `package.json`, `tsconfig.json`, `jsconfig.json`, and `.eslintrc.json`. Unlike the YAML server it does not read the SchemaStore catalog on its own, so add any further association under `settings.json.schemas` in `plugins/json-lsp/.lsp.json`.
 
 ### For yaml-lsp
 
@@ -168,7 +145,6 @@ claude plugin install typescript-lsp@devops-lsp
 claude plugin install rust-lsp@devops-lsp
 claude plugin install python-lsp@devops-lsp
 claude plugin install shell-lsp@devops-lsp
-claude plugin install php-lsp@devops-lsp
 claude plugin install json-lsp@devops-lsp
 claude plugin install yaml-lsp@devops-lsp
 ```
@@ -266,17 +242,6 @@ Background analysis is off (`backgroundAnalysisMaxFiles: 0`, `includeAllWorkspac
 
 bash-language-server 5.8.1 is the npm release this plugin pins. It passes `--external-sources` to shellcheck unconditionally with no way to turn it off. The plugin absorbs that by excluding SC1091, so unresolvable `source` paths cannot block the gate.
 
-### php-lsp
-
-- The skill `php-notify` tells Claude how to work on PHP: check references before changing a signature, never run PHPStan without a level, and do not silence findings with `@phpstan-ignore` or by widening a type to `mixed`.
-- The `PostToolUse` hook runs `php -l` on each edited file and reports a parse error back to Claude. Nothing else runs: no formatter, no fixer, and the file is never modified.
-- The gate script `plugins/php-lsp/scripts/php-gate.sh` runs PHPStan across every touched project.
-
-Two details are worth knowing:
-
-- PHPStan with no config runs at level 0 and passes. Level 0 catches almost nothing: on a function declared `: int` that returns a string, level 0 reports zero errors and level 5 catches it. So when a project has no `phpstan.neon`, the gate passes `--level=5` explicitly and says so in its output rather than letting a meaningless clean result through.
-- `php -l` exits 255 on a parse error, not 1. A hook checking `-eq 1` would miss every syntax error.
-
 ### json-lsp
 
 - The skill `json-notify` tells Claude how to work on JSON: read the file's schema before editing, never add a `$schema` key just to get validation, and keep a `.json` file free of comments and trailing commas.
@@ -293,7 +258,7 @@ Two details are worth knowing:
 
 Every plugin ships a gate script, `plugins/<name>/scripts/<name>-gate.sh`, that runs the authoritative whole-project check. None of them is registered as a `Stop` hook. They exist to be run, by Claude following its skill, or by you from the command line. Nothing blocks a turn.
 
-A `Stop` hook fires at the end of every turn in every repository you open, because these plugins are global. A whole-project `tsc --noEmit` can take a minute, a cold `cargo clippy` several, and PHPStan with Larastan boots the Laravel container, so a project whose service providers touch a database or a queue would pay that on every turn.
+A `Stop` hook fires at the end of every turn in every repository you open, because these plugins are global. A whole-project `tsc --noEmit` can take a minute, and a cold `cargo clippy` several, so every turn would pay that.
 
 So the check sits with the model rather than with a hook. Each skill says plainly that nothing catches the mistake for it, and to run the check itself before calling the work done.
 

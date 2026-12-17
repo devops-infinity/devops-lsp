@@ -1,7 +1,15 @@
 {
   "typescript": {
-    "command": "typescript-language-server",
-    "args": ["--stdio"],
+    "command": "python3",
+    "args": [
+      "${CLAUDE_PLUGIN_ROOT}/scripts/lsp-relay.py",
+      "--require-major",
+      "7",
+      "--",
+      "tsc",
+      "--lsp",
+      "--stdio"
+    ],
     "extensionToLanguage": {
       ".ts": "typescript",
       ".tsx": "typescriptreact",
@@ -12,32 +20,7 @@
       ".mjs": "javascript",
       ".cjs": "javascript"
     },
-    "startupTimeout": 30000,
-    "maxRestarts": 3,
-    "initializationOptions": {
-      "maxTsServerMemory": 8192,
-      "preferences": {
-        "importModuleSpecifierPreference": "shortest",
-        "includeCompletionsForModuleExports": true,
-        "allowRenameOfImportPath": true
-      },
-      "tsserver": {
-        "useSyntaxServer": "auto",
-        "logVerbosity": "off"
-      }
-    },
-    "settings": {
-      "diagnostics": {
-        "ignoredCodes": [],
-        "eagerClear": false
-      },
-      "typescript": {
-        "tsserver": { "maxTsServerMemory": 8192 },
-        "preferences": { "importModuleSpecifierPreference": "shortest" }
-      },
-      "javascript": {
-        "tsserver": { "maxTsServerMemory": 8192 }
-      }
-    }
+    "workspaceFolder": "${CLAUDE_PROJECT_DIR}",
+    "maxRestarts": 3
   }
 }

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "toml-lsp",
+  "displayName": "TOML LSP",
+  "description": "TOML intelligence for Claude Code from Tombi, with schema validation for Cargo.toml and pyproject.toml, a tombi gate script, and an optional check after each edit. Nothing is fixed or formatted automatically.",
+  "version": "1.0.0",
+  "author": {
+    "name": "DevOps",
+    "email": "sazzad@devops.bd"
+  },
+  "homepage": "https://devops.bd",
+  "repository": "https://github.com/devops-infinity/devops-lsp",
+  "license": "MIT",
+  "keywords": [
+    "toml",
+    "cargo",
+    "pyproject",
+    "lsp",
+    "tombi",
+    "schema",
+    "notify",
+    "diagnostics",
+    "code-intelligence"
+  ],
+  "lspServers": "./.lsp.json",
+  "userConfig": {
+    "lint_on_edit": {
+      "type": "boolean",
+      "title": "Lint after each edit",
+      "description": "Run tombi lint on each edited file and report what it finds. Off by default, so lint runs once at the end through the gate script.",
+      "default": false
+    }
+  }
+}

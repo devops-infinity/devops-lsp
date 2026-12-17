@@ -1,35 +1,42 @@
 ---
 name: python-notify
-description: Work on Python with the language server and the project's own checks. Use when editing, refactoring, or reviewing .py or .pyi files, when type errors, import errors, or lint failures show up, or when asked to fix, lint, or type-check Python.
+description: Work on Python with basedpyright and ruff. Use when editing, refactoring, or reviewing .py or .pyi files, when type errors, import errors, or lint failures show up, or when asked to fix, lint, or type-check Python.
 ---
 
-# Python notify
+# Python
 
-You have a Python language server (basedpyright), and it's read-only. It can look things up (goToDefinition, goToImplementation, findReferences, hover, documentSymbol, workspaceSymbol, and call hierarchy), and it reports type errors for the files you have open. What it can't do is change code: no quick fixes, no rename, no organize-imports, no formatting. Nothing fixes anything for you. The checks report the failures, and the fixing is yours.
+The server is basedpyright, and it is read-only: it looks things up and reports type errors, and you make every change.
 
-The server is set to `openFilesOnly`, so it says nothing about files you haven't touched. A change that breaks a caller three modules away will not show up until you check the project. Run the check yourself rather than waiting to be told.
+When the `python-scripts` skill is available and the file is a script, a command, or a pipeline step, load it before you fix the file, and follow its rules.
 
-## Before you edit
+## Use the server before you search
 
-- Hover a name to see the type that was actually inferred. Python's annotations are optional and often absent or wrong, so the inferred type is the real one.
-- Use goToDefinition to read a class or function instead of guessing its shape from how it's called.
-- Before you change a function signature, a class attribute, or anything exported from a module, run findReferences. Python resolves names at runtime, so the compiler will not catch a caller you forgot.
+- Hover a name to read the inferred type. An annotation can be missing or wrong.
+- Before you change a signature, a class attribute, or anything a module exports, run findReferences. Python resolves names at run time, so nothing else catches a missed caller.
 
-## After you edit
+## What the live diagnostics cover
 
-- A PostToolUse hook runs `ruff check` on each file you edit and reports the findings back to you. It never modifies the file, so fix what it reports with your own edits. It fires only in projects that opted into ruff, and it does not format: when the project expects it, run `ruff format` yourself.
-- Run `basedpyright` for the real check. It covers the whole project, not just the open files that `openFilesOnly` mode reports on.
-- For each error, follow the types back with hover and goToDefinition to where the mismatch starts, fix it there, and run the check again.
+The server reports on open files only. A caller you broke three modules away stays silent until the gate script runs.
 
-## Fix the cause, not the symptom
+## Fix the cause
 
-- Don't add `# type: ignore` to make an error go away unless you can say in one sentence why the checker is wrong. Silencing a real error moves the failure to runtime.
-- Don't widen a type to `Any` to end an argument with the checker. `Any` disables checking for everything downstream that touches the value.
-- Don't wrap a call in `try/except` to hide an error the checker found. If the error is real, handle the specific exception; if it isn't, fix the type.
-- Don't add a `cast()` where a real narrowing check (`isinstance`, an early return, or an assert) would do the job honestly.
+- Do not add `# type: ignore` unless you can say in one sentence why the checker is wrong.
+- Do not widen a type to `Any` to end an argument with the checker.
+- Do not wrap a call in `try` and `except` to hide an error the checker found.
+- Do not add a `cast()` where an `isinstance` check, an early return, or an assert narrows the type honestly.
 
-## You're done when
+## How feedback reaches you
 
-`basedpyright` reports no errors and `ruff check` is clean on the files you touched.
+The language server sends diagnostics on its own after an Edit or Write. They can arrive one tool call later, and at most ten are shown at a time. A file changed by a Bash command or a script is not re-read by the server, so its diagnostics may be stale: change files with Edit or Write, and trust the gate script over an old diagnostic.
 
-**Nothing checks this for you.** There is no gate at the end of the turn, and the server only reports on files you opened: a caller you broke three modules away is invisible. Run `basedpyright` over the project yourself and treat its output as the verdict.
+## Check once, at the end
+
+Do not run linters or project-wide checks while you are still editing. When all edits are done, run the gate script once, from the main session, with nothing else heavy running:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/python-gate.sh"
+```
+
+It checks the uncommitted files of the current git repository. Exit status `0` means clean, `1` means problems were found, and `2` means part of the check could not run, which is never a pass. Fix what it reports and run it again. A subagent does not run it: it reports the files it changed, and the main session checks them.
+
+The gate runs `basedpyright` on each project with a changed file, then `ruff check` where the project configured ruff.

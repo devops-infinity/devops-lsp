@@ -1,18 +1,18 @@
 # shell-lsp
 
-Shell script support for Claude Code, part of the `devops-lsp` marketplace.
-
-It runs `bash-language-server` for code intelligence and adds a notify-only layer: a `shellcheck` check after each edit reports the findings without changing the file, and a `shellcheck` gate script the bundled skill runs over the changed files. Nothing is ever fixed or formatted automatically.
+Shell script support for Claude Code from `bash-language-server`, part of the `devops-lsp` marketplace.
 
 Install the tools, then the plugin:
 
 ```sh
-bun add -g bash-language-server@5.8.1
+bun add -g bash-language-server@latest
 brew install shellcheck
 claude plugin marketplace add https://github.com/devops-infinity/devops-lsp
 claude plugin install shell-lsp@devops-lsp
 ```
 
-The hooks also need `jq` and `git` on your PATH. It covers `.sh`, `.bash`, and `.bats`.
+It covers `.sh`, `.bash`, and `.bats`, and the gate also finds scripts with a shell shebang and no extension. Zsh is not checked.
 
-`.zsh` is deliberately not mapped: shellcheck cannot parse zsh, so pointing it at zsh files produces noise rather than findings. [The marketplace README](../../README.md) has the full dependency list and how to turn the gate on.
+The gate script is `scripts/shell-gate.sh`. The per-edit check is off by default. Turn on `lint_on_edit` in `/config` to run it.
+
+See [the marketplace README](../../README.md) for requirements, settings, security notes, and limits.

@@ -1,8 +1,6 @@
 # python-lsp
 
-Python support for Claude Code, part of the `devops-lsp` marketplace.
-
-It runs `basedpyright` for code intelligence and adds a notify-only layer: a `ruff check` after each edit reports the findings without changing the file, and a `basedpyright` gate script the bundled skill runs over the whole project. Nothing is ever fixed or formatted automatically.
+Python support for Claude Code from `basedpyright`, part of the `devops-lsp` marketplace.
 
 Install the tools, then the plugin:
 
@@ -13,6 +11,8 @@ claude plugin marketplace add https://github.com/devops-infinity/devops-lsp
 claude plugin install python-lsp@devops-lsp
 ```
 
-The hooks also need `jq` and `git` on your PATH. It covers `.py` and `.pyi`.
+It covers `.py` and `.pyi`. The server reports on open files. `ruff` runs only in a project that configured it with `ruff.toml`, `.ruff.toml`, or a `[tool.ruff]` table.
 
-The per-edit check only runs in projects that opted into ruff: a `ruff.toml`, a `.ruff.toml`, or a `[tool.ruff]` section in `pyproject.toml`. [The marketplace README](../../README.md) has the full dependency list, the reason basedpyright is the default, and how to turn the gate on.
+The gate script is `scripts/python-gate.sh`. The per-edit check is off by default. Turn on `lint_on_edit` in `/config` to run it.
+
+See [the marketplace README](../../README.md) for requirements, settings, security notes, and limits.

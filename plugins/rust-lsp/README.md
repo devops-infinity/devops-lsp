@@ -1,8 +1,6 @@
 # rust-lsp
 
-Rust support for Claude Code, part of the `devops-lsp` marketplace.
-
-It runs `rust-analyzer` for code intelligence and adds a notify-only layer: a `rustfmt` parse check after each edit reports a syntax error without changing the file, and a `cargo clippy` gate script the bundled skill runs over the whole workspace. Nothing is ever fixed or formatted automatically.
+Rust support for Claude Code from `rust-analyzer`, part of the `devops-lsp` marketplace.
 
 Install the tools, then the plugin:
 
@@ -12,6 +10,8 @@ claude plugin marketplace add https://github.com/devops-infinity/devops-lsp
 claude plugin install rust-lsp@devops-lsp
 ```
 
-The hooks also need `jq` and `git` on your PATH. It covers `.rs` files and applies to every Cargo project you open.
+It covers `.rs`. It needs Claude Code 2.1.288 or newer. On save the server runs `cargo check` for the saved package, into its own target directory so it does not wait on a build you run yourself. `cargo clippy` over the whole workspace belongs to the gate.
 
-[The marketplace README](../../README.md) has the full dependency list, the choice between the rustup and standalone builds of rust-analyzer, the performance notes, and how to turn the gate on.
+The gate script is `scripts/rust-gate.sh`. A per-edit hook always reports a file that does not parse. It never runs inside a subagent.
+
+See [the marketplace README](../../README.md) for requirements, settings, security notes, and limits.

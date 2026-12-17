@@ -9,14 +9,13 @@
       ".bash": "shellscript",
       ".bats": "shellscript"
     },
-    "startupTimeout": 30000,
+    "workspaceFolder": "${CLAUDE_PROJECT_DIR}",
     "maxRestarts": 3,
     "settings": {
       "bashIde": {
-        "shellcheckPath": "shellcheck",
-        "shellcheckArguments": [],
-        "enableSourceErrorDiagnostics": false,
-        "includeAllWorkspaceSymbols": false,
+        "shellcheckArguments": [
+          "--exclude=SC1091"
+        ],
         "backgroundAnalysisMaxFiles": 0,
         "logLevel": "warning"
       }

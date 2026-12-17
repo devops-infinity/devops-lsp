@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "python-lsp",
   "displayName": "Python LSP",
-  "description": "Python intelligence for Claude Code, backed by basedpyright, with a notify-only layer on top: after each edit a hook runs ruff check on the file and reports the findings, and a basedpyright check script covers the whole project. Nothing is fixed or formatted automatically. A bundled skill shows Claude how to use them together.",
+  "description": "Python intelligence for Claude Code from basedpyright, with a gate script for basedpyright and ruff, and an optional ruff check after each edit. Nothing is fixed or formatted automatically.",
   "version": "1.0.0",
   "author": {
     "name": "DevOps",
@@ -22,5 +22,13 @@
     "diagnostics",
     "code-intelligence"
   ],
-  "lspServers": "./.lsp.json"
+  "lspServers": "./.lsp.json",
+  "userConfig": {
+    "lint_on_edit": {
+      "type": "boolean",
+      "title": "Lint after each edit",
+      "description": "Run ruff on each edited file and report what it finds. Off by default, so lint runs once at the end through the gate script.",
+      "default": false
+    }
+  }
 }

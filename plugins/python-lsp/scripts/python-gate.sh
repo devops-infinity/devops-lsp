@@ -1,139 +1,95 @@
 #!/bin/sh
-# Whole-project basedpyright gate: block with the errors it reports; a run that cannot happen is never read as a pass.
-set -u
+# Type check each project that holds a changed Python file, then run ruff where a project uses it.
+set -eu
 
-newline='
-'
+script_dir="$(cd "$(dirname -- "$0")" && pwd)"
+# shellcheck source=gate-lib.sh
+. "$script_dir/gate-lib.sh"
+# shellcheck source=ruff-root.sh
+. "$script_dir/ruff-root.sh"
 
-command -v jq >/dev/null 2>&1 || exit 0
-command -v git >/dev/null 2>&1 || exit 0
+gate_start python Python "$@"
+changed_matching '*.py' '*.pyi' >"$gate_tmp/files"
+[ -s "$gate_tmp/files" ] || gate_finish
 
-if [ -t 0 ]; then
-	printf 'usage: echo ...hook JSON... | %s\n' "$0" >&2
-	exit 0
-fi
+while IFS= read -r file_path; do
+	find_up "$(dirname -- "$file_path")" pyproject.toml pyrightconfig.json setup.py setup.cfg ||
+		printf '%s\n' "$repo_root"
+done <"$gate_tmp/files" | sort -u >"$gate_tmp/projects"
 
-block_with_reason() {
-	jq -n --arg reason "$1" '{decision: "block", reason: $reason}'
+venv_python_of() {
+	for candidate in "$1/.venv/bin/python" "$1/venv/bin/python" "$1/.venv/Scripts/python.exe"; do
+		if [ -x "$candidate" ]; then
+			printf '%s\n' "$candidate"
+			return 0
+		fi
+	done
+	# an inherited VIRTUAL_ENV belongs to this project only when it lives under it
+	case "${VIRTUAL_ENV:-}" in
+	"$1"/*)
+		[ -x "$VIRTUAL_ENV/bin/python" ] || return 1
+		printf '%s\n' "$VIRTUAL_ENV/bin/python"
+		;;
+	*) return 1 ;;
+	esac
 }
 
-hook_input="$(cat)"
-stop_hook_active="$(printf '%s' "$hook_input" | jq -r '.stop_hook_active // false' 2>/dev/null || echo false)"
-[ "$stop_hook_active" = "true" ] && exit 0
+if command -v basedpyright >/dev/null 2>&1; then
+	while IFS= read -r project_dir; do
+		set -- --outputjson
+		if venv_python="$(venv_python_of "$project_dir")"; then
+			set -- "$@" --pythonpath "$venv_python"
+		fi
+		pyright_rc=0
+		pyright_json="$(cd "$project_dir" && basedpyright "$@" </dev/null 2>"$gate_tmp/stderr")" || pyright_rc=$?
+		stderr_line="$(head -n 1 "$gate_tmp/stderr")"
 
-repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-
-git_nul_file="$(mktemp)" || exit 0
-scratch_file="$(mktemp)" || exit 0
-stderr_file="$(mktemp)" || exit 0
-trap 'rm -f "$git_nul_file" "$scratch_file" "$stderr_file"' EXIT HUP INT TERM
-
-if ! (cd "$repo_root" && {
-	git diff --name-only -z || exit 1
-	git diff --name-only --cached -z || exit 1
-	git ls-files --others --exclude-standard -z || exit 1
-} 2>/dev/null) >"$git_nul_file"; then
-	block_with_reason "devops-lsp Python gate: git could not list the changed files, so the check did not happen. Treat this as unverified, not clean."
-	exit 0
+		# basedpyright exits 4 with nothing on stdout, which reads as a clean project
+		if [ "$pyright_rc" -ge 2 ] ||
+			! printf '%s' "$pyright_json" | jq -e 'has("summary") and has("generalDiagnostics")' >/dev/null 2>&1; then
+			unverified "$project_dir: basedpyright exited $pyright_rc without a usable report. $stderr_line"
+			continue
+		fi
+		if grep -qE 'unrecognized setting|invalid "|could not be parsed' "$gate_tmp/stderr"; then
+			unverified "$project_dir: the configuration was rejected, so other settings applied. $stderr_line"
+		fi
+		type_errors="$(printf '%s' "$pyright_json" | jq -r '
+			.generalDiagnostics[]
+			| select(.severity == "error")
+			| "\(.file):\(.range.start.line + 1):\(.range.start.character + 1): \(.message | split("\n")[0])"
+		')"
+		[ -z "$type_errors" ] || finding "$type_errors"
+	done <"$gate_tmp/projects"
+else
+	unverified "basedpyright is not on PATH, so no type check ran"
 fi
-# POSIX sh has no NUL-safe string handling; filenames containing a newline are outside this line protocol
-tr '\0' '\n' <"$git_nul_file" >"$scratch_file"
 
-changed_files=""
-while IFS= read -r rel_path; do
-	[ -n "$rel_path" ] || continue
-	[ -f "$repo_root/$rel_path" ] || continue
-	case "$rel_path" in
-	*.py | *.pyi) changed_files="${changed_files}${rel_path}${newline}" ;;
-	esac
-done <"$scratch_file"
-[ -n "$changed_files" ] || exit 0
-
-command -v basedpyright >/dev/null 2>&1 || exit 0
-
-printf '%s' "$changed_files" >"$scratch_file"
-project_dirs="$(while IFS= read -r rel_path; do
-	[ -n "$rel_path" ] || continue
-	file_dir="$repo_root/$(dirname -- "$rel_path")"
-	[ -d "$file_dir" ] || continue
-	walk_dir="$(cd "$file_dir" && pwd)"
-	while [ -n "$walk_dir" ] && [ "$walk_dir" != "/" ]; do
-		for marker in pyproject.toml setup.py setup.cfg; do
-			if [ -f "$walk_dir/$marker" ]; then
-				printf '%s\n' "$walk_dir"
-				break 2
-			fi
-		done
-		walk_dir="$(dirname -- "$walk_dir")"
-	done
-done <"$scratch_file" | sort -u)"
-[ -n "$project_dirs" ] || exit 0
-
-error_lines=""
-unverified=""
-# the trailing newline matters: command substitution strips it, and a final unterminated line is dropped by read
-printf '%s\n' "$project_dirs" >"$scratch_file"
-while IFS= read -r project_dir; do
-	[ -n "$project_dir" ] || continue
-
-	venv_python=""
-	for candidate in "$project_dir/.venv/bin/python" "$project_dir/venv/bin/python" "$project_dir/.venv/Scripts/python.exe"; do
-		[ -x "$candidate" ] && venv_python="$candidate" && break
-	done
-	if [ -z "$venv_python" ] && [ -n "${VIRTUAL_ENV:-}" ] && [ -x "$VIRTUAL_ENV/bin/python" ]; then
-		# an inherited VIRTUAL_ENV belongs to this project only when it lives under it
-		case "$VIRTUAL_ENV" in
-		"$project_dir"/*) venv_python="$VIRTUAL_ENV/bin/python" ;;
-		esac
+tab="$(printf '\t')"
+while IFS= read -r file_path; do
+	if ruff_root="$(ruff_root_of "$(dirname -- "$file_path")")"; then
+		printf '%s\t%s\n' "$ruff_root" "$file_path"
 	fi
+done <"$gate_tmp/files" | sort >"$gate_tmp/lintable"
+cut -f1 "$gate_tmp/lintable" | sort -u >"$gate_tmp/lint-roots"
 
-	if [ -n "$venv_python" ]; then
-		pyright_json="$(cd "$project_dir" && basedpyright --outputjson --pythonpath "$venv_python" </dev/null 2>"$stderr_file")"
-	else
-		pyright_json="$(cd "$project_dir" && basedpyright --outputjson </dev/null 2>"$stderr_file")"
-	fi
-	pyright_exit=$?
-	stderr_text="$(cat "$stderr_file" 2>/dev/null || true)"
-	: >"$stderr_file"
-
-	if [ "$pyright_exit" -ge 2 ] ||
-		# basedpyright exits 4 with zero bytes on stdout, which reads as a clean project
-		! printf '%s' "$pyright_json" | jq -e 'has("summary") and has("generalDiagnostics")' >/dev/null 2>&1; then
-		unverified="${unverified}- ${project_dir}: basedpyright exited ${pyright_exit} without a usable report${newline}"
-		[ -n "$stderr_text" ] && unverified="${unverified}  ${stderr_text%%"${newline}"*}${newline}"
+while IFS= read -r lint_root; do
+	if ! command -v ruff >/dev/null 2>&1; then
+		unverified "$lint_root: ruff is configured but not on PATH"
 		continue
 	fi
-
-	case "$stderr_text" in
-	*"unrecognized setting"* | *'invalid "'* | *"could not be parsed"*)
-		unverified="${unverified}- ${project_dir}: configuration was rejected, so the check ran with different settings than intended${newline}  ${stderr_text%%"${newline}"*}${newline}"
-		;;
+	set --
+	while IFS="$tab" read -r file_root file_path; do
+		if [ "$file_root" = "$lint_root" ]; then
+			set -- "$@" "$file_path"
+		fi
+	done <"$gate_tmp/lintable"
+	ruff_rc=0
+	ruff_output="$(cd "$lint_root" && ruff check --quiet --no-cache --output-format concise -- "$@" 2>&1)" || ruff_rc=$?
+	case "$ruff_rc" in
+	0) ;;
+	1) finding "$ruff_output" ;;
+	*) unverified "$lint_root: ruff could not run (exit $ruff_rc): $ruff_output" ;;
 	esac
+done <"$gate_tmp/lint-roots"
 
-	file_errors="$(printf '%s' "$pyright_json" | jq -r '
-		(.generalDiagnostics // [])[]
-		| select(.severity == "error")
-		| "\(.file):\((.range.start.line // 0) + 1):\((.range.start.character // 0) + 1): \(.message | split("\n")[0])"
-	' 2>/dev/null || true)"
-	[ -n "$file_errors" ] && error_lines="${error_lines}${file_errors}${newline}"
-done <"$scratch_file"
-
-error_lines="$(printf '%s' "$error_lines" | grep -v '^$' | awk '!seen[$0]++' || true)"
-
-if [ -z "$error_lines" ] && [ -z "$unverified" ]; then
-	exit 0
-fi
-
-reason="devops-lsp Python gate:"
-if [ -n "$unverified" ]; then
-	reason="${reason}${newline}The check did not complete for some projects. Treat these as unverified, not clean:${newline}${unverified}"
-fi
-if [ -n "$error_lines" ]; then
-	error_total="$(printf '%s\n' "$error_lines" | wc -l | tr -d ' ')"
-	shown_errors="$(printf '%s\n' "$error_lines" | head -n 40)"
-	[ "$error_total" -gt 40 ] && shown_errors="${shown_errors}${newline}... $((error_total - 40)) more"
-	reason="${reason}${newline}basedpyright reported ${error_total} error(s). Fix them before finishing:${newline}${shown_errors}"
-fi
-
-block_with_reason "$reason"
-exit 0
+gate_finish

@@ -1,25 +1,20 @@
 {
   "yaml": {
     "command": "yaml-language-server",
-    "args": ["--stdio"],
+    "args": [
+      "--stdio"
+    ],
     "extensionToLanguage": {
       ".yaml": "yaml",
       ".yml": "yaml"
     },
-    "startupTimeout": 60000,
+    "workspaceFolder": "${CLAUDE_PROJECT_DIR}",
     "maxRestarts": 3,
     "settings": {
       "yaml": {
-        "validate": true,
-        "hover": true,
-        "hoverSchemaSource": true,
-        "completion": true,
-        "yamlVersion": "1.2",
         "schemaStore": {
-          "enable": true,
-          "url": "https://www.schemastore.org/api/json/catalog.json"
+          "enable": true
         },
-        "schemas": {},
         "kubernetesCRDStore": {
           "enable": true
         }

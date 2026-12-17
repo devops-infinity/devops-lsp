@@ -1,33 +1,38 @@
 ---
 name: shell-notify
-description: Work on shell scripts with the language server and the project's own checks. Use when editing, refactoring, or reviewing .sh, .bash, or .bats files, when shellcheck reports problems, or when asked to fix, lint, or check a bash or POSIX shell script.
+description: Work on shell scripts with bash-language-server and shellcheck. Use when editing, refactoring, or reviewing .sh, .bash, or .bats files, when shellcheck reports problems, or when asked to fix, lint, or check a bash or POSIX shell script.
 ---
 
-# Shell notify
+# Shell
 
-You have a shell language server (bash-language-server), and it's read-only. It can look things up (goToDefinition, findReferences, hover, documentSymbol, workspaceSymbol, and completion), and it surfaces shellcheck diagnostics for open files. It does not provide implementations or call hierarchy, because shell has no such structure. What it can't do is change code. Nothing fixes anything for you. The checks report the failures, and the fixing is yours.
+The server is bash-language-server, and it is read-only: it looks things up, shows shellcheck findings, and you make every change. It has no implementations or call hierarchy, and it does not check zsh.
 
-## Before you edit
+When the `shell-scripts` skill is available, load it before you fix a script, and follow its rules.
 
-- Hover a builtin or a command to read its documentation instead of guessing at flag behavior.
-- Use goToDefinition on a function to find where it's defined; in a large script the definition is often far from the call.
-- Before you rename or change a function's arguments, run findReferences. Shell has no compiler, so a missed call site fails at runtime, usually in production.
+## Use the server before you search
 
-## After you edit
+Before you rename a function or change its arguments, run findReferences. Shell has no compiler, so a missed call fails at run time.
 
-- A PostToolUse hook runs `shellcheck` on each file you edit and reports its error, warning, and info findings back to you. It never modifies the file, so fix what it reports with your own edits. It does not format: when the project expects it, run `shfmt` yourself, and note that `shfmt` reads `.editorconfig`, so a repository that declares `indent_style` or `indent_size` for `*.sh` keeps its own style.
-- Fix by severity: `error` first (those break the script), then `warning`, then `info`. All three are reported, because warnings are usually genuine bugs waiting for the wrong input.
+## The bugs that bite
 
-## The bugs that actually bite
+- Quote every expansion unless you have a stated reason not to: `"$var"`, `"$@"`, `"${list[@]}"`.
+- Match the shebang. A `#!/bin/sh` script cannot use arrays, `[[ ]]`, or `read -d`.
+- `set -e` does not fire inside an `if` test or on the left side of `||`.
+- Never add a bare `# shellcheck disable=`. Name the code, and say why the tool is wrong.
+- Fix by severity: `error`, then `warning`, then `info`. A wipe of the wrong folder is only a warning to shellcheck.
 
-- Quote every expansion unless you have a specific reason not to: `"$var"`, `"$@"`, `"${arr[@]}"`. Unquoted expansion word-splits and glob-expands, which is the single most common shell bug, and it stays invisible until a path contains a space.
-- Don't parse `ls`. Use a glob or `find -print0` with `read -d ''`.
-- Set `set -euo pipefail` in new scripts, and know what it doesn't cover: `-e` is ignored inside conditions and in most command substitutions.
-- Check that a variable is set before using it under `set -u`, with `"${var:-}"` when it's genuinely optional.
-- Never silence a finding with a `# shellcheck disable=` comment unless you can say in one sentence why the tool is wrong here. Add the specific code, never a bare disable.
+## How feedback reaches you
 
-## You're done when
+The language server sends diagnostics on its own after an Edit or Write. They can arrive one tool call later, and at most ten are shown at a time. A file changed by a Bash command or a script is not re-read by the server, so its diagnostics may be stale: change files with Edit or Write, and trust the gate script over an old diagnostic.
 
-`shellcheck` reports no errors on the files you touched. Clear the warnings and info findings too: in shell those are usually real defects, not style. `rm -rf $var/` and a `cd` that failed are only warnings; unquoted expansion is only info.
+## Check once, at the end
 
-**Nothing checks this for you.** There is no gate at the end of the turn. Run `shellcheck` yourself and treat its output as the verdict.
+Do not run linters or project-wide checks while you are still editing. When all edits are done, run the gate script once, from the main session, with nothing else heavy running:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/shell-gate.sh"
+```
+
+It checks the uncommitted files of the current git repository. Exit status `0` means clean, `1` means problems were found, and `2` means part of the check could not run, which is never a pass. Fix what it reports and run it again. A subagent does not run it: it reports the files it changed, and the main session checks them.
+
+The gate runs `shellcheck` on each changed shell file, including scripts found by their shebang.

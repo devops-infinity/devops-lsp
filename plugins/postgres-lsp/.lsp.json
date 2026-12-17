@@ -1,0 +1,17 @@
+{
+  "postgres": {
+    "command": "postgres-language-server",
+    "args": [
+      "lsp-proxy"
+    ],
+    "extensionToLanguage": {
+      ".sql": "sql"
+    },
+    "workspaceFolder": "${CLAUDE_PROJECT_DIR}",
+    "maxRestarts": 3,
+    "env": {
+      "PGHOST": "database-disabled.invalid",
+      "DATABASE_URL": "${user_config.database_url}"
+    }
+  }
+}

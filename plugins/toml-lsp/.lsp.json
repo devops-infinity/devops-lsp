@@ -1,0 +1,13 @@
+{
+  "toml": {
+    "command": "tombi",
+    "args": [
+      "lsp"
+    ],
+    "extensionToLanguage": {
+      ".toml": "toml"
+    },
+    "workspaceFolder": "${CLAUDE_PROJECT_DIR}",
+    "maxRestarts": 3
+  }
+}

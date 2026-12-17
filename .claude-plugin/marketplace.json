@@ -5,12 +5,12 @@
     "name": "DevOps",
     "email": "sazzad@devops.bd"
   },
-  "description": "A DevOps marketplace of Claude Code language-server plugins. Add it once and use the same TypeScript, JavaScript, Rust, Python, shell, PHP, JSON, and YAML support in every project.",
+  "description": "A DevOps marketplace of Claude Code language-server plugins. Add it once and use the same TypeScript, JavaScript, Rust, Python, shell, JSON, YAML, TOML, and PostgreSQL support in every project.",
   "plugins": [
     {
       "name": "typescript-lsp",
       "source": "./plugins/typescript-lsp",
-      "description": "TypeScript and JavaScript code intelligence, plus a notify-only layer: an eslint check after edits and a tsc --noEmit check script. No automatic fixes.",
+      "description": "TypeScript and JavaScript intelligence for Claude Code from the TypeScript 7 language server, with a relay that delivers its diagnostics, a gate script for tsc and eslint, and an optional eslint check after each edit. Nothing is fixed or formatted automatically.",
       "version": "1.0.0",
       "author": {
         "name": "DevOps",
@@ -21,7 +21,7 @@
     {
       "name": "rust-lsp",
       "source": "./plugins/rust-lsp",
-      "description": "Rust code intelligence, plus a notify-only layer: a rustfmt parse check after edits and a cargo clippy check script. No automatic fixes.",
+      "description": "Rust intelligence for Claude Code from rust-analyzer, with a parse check after each edit and a cargo clippy gate script. Nothing is fixed or formatted automatically.",
       "version": "1.0.0",
       "author": {
         "name": "DevOps",
@@ -32,7 +32,7 @@
     {
       "name": "python-lsp",
       "source": "./plugins/python-lsp",
-      "description": "Python code intelligence, plus a notify-only layer: a ruff check after edits and a basedpyright check script. No automatic fixes.",
+      "description": "Python intelligence for Claude Code from basedpyright, with a gate script for basedpyright and ruff, and an optional ruff check after each edit. Nothing is fixed or formatted automatically.",
       "version": "1.0.0",
       "author": {
         "name": "DevOps",
@@ -43,18 +43,7 @@
     {
       "name": "shell-lsp",
       "source": "./plugins/shell-lsp",
-      "description": "Shell script code intelligence, plus a notify-only layer: a shellcheck check after edits and a shellcheck check script. No automatic fixes.",
-      "version": "1.0.0",
-      "author": {
-        "name": "DevOps",
-        "email": "sazzad@devops.bd"
-      },
-      "category": "development"
-    },
-    {
-      "name": "php-lsp",
-      "source": "./plugins/php-lsp",
-      "description": "PHP code intelligence, plus a notify-only layer: a php -l parse check after edits and a PHPStan check script. No automatic fixes.",
+      "description": "Shell script intelligence for Claude Code from bash-language-server, with a shellcheck gate script and an optional check after each edit. Nothing is fixed or formatted automatically.",
       "version": "1.0.0",
       "author": {
         "name": "DevOps",
@@ -65,7 +54,7 @@
     {
       "name": "json-lsp",
       "source": "./plugins/json-lsp",
-      "description": "JSON and JSONC code intelligence, plus a notify-only layer: a prettier --check after edits and over the changed files. No automatic fixes.",
+      "description": "JSON and JSONC intelligence for Claude Code from the VS Code JSON language server, with a prettier gate script and an optional check after each edit. Nothing is fixed or formatted automatically.",
       "version": "1.0.0",
       "author": {
         "name": "DevOps",
@@ -76,7 +65,29 @@
     {
       "name": "yaml-lsp",
       "source": "./plugins/yaml-lsp",
-      "description": "YAML code intelligence, plus a notify-only layer: a prettier --check after edits and a yamllint check script. No automatic fixes.",
+      "description": "YAML intelligence for Claude Code from the Red Hat YAML language server, with a yamllint and prettier gate script and an optional check after each edit. Nothing is fixed or formatted automatically.",
+      "version": "1.0.0",
+      "author": {
+        "name": "DevOps",
+        "email": "sazzad@devops.bd"
+      },
+      "category": "development"
+    },
+    {
+      "name": "toml-lsp",
+      "source": "./plugins/toml-lsp",
+      "description": "TOML intelligence for Claude Code from Tombi, with schema validation for Cargo.toml and pyproject.toml, a tombi gate script, and an optional check after each edit. Nothing is fixed or formatted automatically.",
+      "version": "1.0.0",
+      "author": {
+        "name": "DevOps",
+        "email": "sazzad@devops.bd"
+      },
+      "category": "development"
+    },
+    {
+      "name": "postgres-lsp",
+      "source": "./plugins/postgres-lsp",
+      "description": "PostgreSQL SQL intelligence for Claude Code from Postgres Language Server, with syntax and migration-safety diagnostics, a gate script, and an optional check after each edit. Database connections are off unless you set one. Nothing is fixed or formatted automatically.",
       "version": "1.0.0",
       "author": {
         "name": "DevOps",

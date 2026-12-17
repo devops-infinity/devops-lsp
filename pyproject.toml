@@ -1,0 +1,10 @@
+[tool.ruff.lint]
+select = ["E", "F", "B", "UP", "I", "SIM", "RUF"]
+
+[tool.basedpyright]
+typeCheckingMode = "standard"
+include = ["plugins", "tests"]
+extraPaths = ["tests"]
+
+[tool.pytest.ini_options]
+pythonpath = ["tests"]

@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # Answers whether a directory sits under a rustup toolchain pin that is not installed.
 # Reads the filesystem only: calling rustup here would download the pinned toolchain,
 # about a gigabyte, with no prompt, inside a hook.

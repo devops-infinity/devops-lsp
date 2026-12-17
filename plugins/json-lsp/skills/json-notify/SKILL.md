@@ -1,33 +1,36 @@
 ---
 name: json-notify
-description: Work on JSON and JSONC files with the language server and the project's own checks. Use when editing, refactoring, or reviewing .json or .jsonc files, when the JSON language server reports a schema or syntax problem, or when asked to fix or check JSON.
+description: Work on JSON and JSONC files with the JSON language server and prettier. Use when editing, refactoring, or reviewing .json or .jsonc files, when a schema or syntax problem is reported, or when asked to fix or check JSON.
 ---
 
-# JSON notify
+# JSON
 
-You have a JSON language server (vscode-json-language-server), and it is read-only. It validates syntax, checks a file against its JSON Schema, completes properties, and reports document symbols. It does not change code. Nothing fixes anything for you. The checks report the failures, and the fixing is yours.
+The server is the VS Code JSON language server, and it is read-only: it checks syntax and schema, and you make every change.
 
 ## Before you edit
 
-- Hover a property to read its description and its type from the schema rather than guessing.
-- Check the file's schema first. A `$schema` key in the file, or a match in the server's schema list, decides which schema validates it. `package.json`, `tsconfig.json`, `jsconfig.json`, `composer.json`, and `.eslintrc.json` are associated already.
-- Never add a `$schema` key just to get validation. It changes the file, and the program that reads the JSON may reject the unknown key. Add the association in the plugin's `.lsp.json` settings instead.
-
-## After you edit
-
-- A PostToolUse hook runs `prettier --check` on each `.json` and `.jsonc` file you edit and reports what it finds: a parse failure, or formatting drift. It never writes, so fix the file yourself, and format it yourself with the project's Prettier when the project expects it. Prettier reads `.editorconfig`, so indentation follows the repository.
-- Validate against the schema when the file has one. The language server reports a schema violation as a diagnostic; a syntax error and a schema error are different problems and need different fixes.
+- Hover a property to read its description and type from the schema.
+- `package.json`, `tsconfig.json`, and `jsconfig.json` already have schemas. Add others under `settings.json.schemas` in the plugin `.lsp.json`.
+- Do not add a `$schema` key to a file only to get validation. The program that reads the file may reject the key.
 
 ## The details that bite
 
-- JSON has no comments and no trailing commas. JSONC allows both, and the server treats `.jsonc` files accordingly. Never add a comment to a `.json` file to explain something; it breaks every strict parser.
-- Keep the file's own key order unless the project sorts keys. Prettier reformats whitespace and does not reorder keys, so a hand-sorted file stays sorted.
-- `package.json` gets its own Prettier parser, `json-stringify`, which keeps its keys as written. That is why it survives a format pass unchanged in structure.
-- A duplicate key is valid JSON to a parser that keeps the last one and a bug to every reader. Fix it rather than relying on order.
-- A trailing newline is part of the format. Leave one at the end of the file.
+- A `.json` file takes no comments and no trailing commas. `tsconfig.json`, `jsconfig.json`, and `.jsonc` files do.
+- A duplicate key is legal to a parser that keeps the last one and a bug to every reader. Fix it.
+- Keep the key order of the file unless the project sorts keys.
 
-## You are done when
+## How feedback reaches you
 
-`prettier --check` passes on the files you touched, and the language server reports no syntax or schema diagnostic on them.
+The language server sends diagnostics on its own after an Edit or Write. They can arrive one tool call later, and at most ten are shown at a time. A file changed by a Bash command or a script is not re-read by the server, so its diagnostics may be stale: change files with Edit or Write, and trust the gate script over an old diagnostic.
 
-**Nothing checks this for you.** There is no gate at the end of the turn. Run `prettier --check` yourself and treat its output as the verdict.
+## Check once, at the end
+
+Do not run linters or project-wide checks while you are still editing. When all edits are done, run the gate script once, from the main session, with nothing else heavy running:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/json-gate.sh"
+```
+
+It checks the uncommitted files of the current git repository. Exit status `0` means clean, `1` means problems were found, and `2` means part of the check could not run, which is never a pass. Fix what it reports and run it again. A subagent does not run it: it reports the files it changed, and the main session checks them.
+
+The gate runs `prettier --check` on each changed JSON file.

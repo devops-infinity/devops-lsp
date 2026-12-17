@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "postgres-lsp",
+  "displayName": "PostgreSQL LSP",
+  "description": "PostgreSQL SQL intelligence for Claude Code from Postgres Language Server, with syntax and migration-safety diagnostics, a gate script, and an optional check after each edit. Database connections are off unless you set one. Nothing is fixed or formatted automatically.",
+  "version": "1.0.0",
+  "author": {
+    "name": "DevOps",
+    "email": "sazzad@devops.bd"
+  },
+  "homepage": "https://devops.bd",
+  "repository": "https://github.com/devops-infinity/devops-lsp",
+  "license": "MIT",
+  "keywords": [
+    "postgres",
+    "postgresql",
+    "sql",
+    "migrations",
+    "lsp",
+    "notify",
+    "diagnostics",
+    "code-intelligence"
+  ],
+  "lspServers": "./.lsp.json",
+  "userConfig": {
+    "lint_on_edit": {
+      "type": "boolean",
+      "title": "Lint after each edit",
+      "description": "Run postgres-language-server check on each edited file and report what it finds. Off by default, so lint runs once at the end through the gate script.",
+      "default": false
+    },
+    "database_url": {
+      "type": "string",
+      "title": "Database URL",
+      "description": "Local development database the language server may connect to for type checking and completion, for example postgres://claude_dev@127.0.0.1:5432/app. The default connects to nothing.",
+      "default": "postgres://disabled@database-disabled.invalid:5432/disabled"
+    }
+  }
+}

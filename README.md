@@ -171,21 +171,27 @@ The `postgres-lsp` server ignores the `PGHOST` and `DATABASE_URL` of your shell,
 
 ## Development
 
-Scripts in `shared/` are linked into each plugin, and Claude Code copies them in at install. Run the checks on your machine from the repository root:
+Claude Code installs only a plugin's own folder, so each plugin holds a copy of the two libraries in `shared/`. The copies are real files, because a checkout with `core.symlinks=false` breaks a symlink. Edit the files in `shared/`, then copy them into every plugin:
+
+```sh
+for plugin in plugins/*/; do cp shared/hook-lib.sh shared/gate-lib.sh "${plugin}scripts/"; done
+```
+
+Run the checks on your machine from the repository root:
 
 ```sh
 shellcheck shared/*.sh plugins/*/scripts/*.sh tests/scripts.bats
 shfmt -d shared plugins tests
 bats tests/scripts.bats
 uvx ruff check . && uvx ruff format --check .
-uv run --with pytest pytest tests
+uv run --no-project --with pytest pytest tests
 for plugin in plugins/*/; do claude plugin validate --strict "$plugin"; done
 claude plugin validate --strict .
 ```
 
 `claude plugin validate` accepts a broken `.lsp.json`, so `pytest` also starts each installed server and checks that it reports an error. A test for a server that is not installed is skipped.
 
-To add a language, create `plugins/<name>/` with `.claude-plugin/plugin.json`, `.lsp.json`, `hooks/hooks.json`, a gate script, a per-edit script, a skill, a README, and links to `shared/hook-lib.sh` and `shared/gate-lib.sh`. Add it to `.claude-plugin/marketplace.json` and to the cases in `tests/test_servers.py`.
+To add a language, create `plugins/<name>/` with `.claude-plugin/plugin.json`, `.lsp.json`, `hooks/hooks.json`, a gate script, a per-edit script, a skill, a README, and copies of `shared/hook-lib.sh` and `shared/gate-lib.sh`. Add it to `.claude-plugin/marketplace.json` and to the cases in `tests/test_servers.py`.
 
 ## Support
 

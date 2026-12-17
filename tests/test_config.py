@@ -1,5 +1,6 @@
 import json
 import os
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -79,9 +80,22 @@ def test_every_plugin_ships_its_parts(plugin: Path) -> None:
     assert list((plugin / "skills").glob("*/SKILL.md"))
     assert list((plugin / "scripts").glob("*-gate.sh"))
     for library in ("hook-lib.sh", "gate-lib.sh"):
-        link = plugin / "scripts" / library
-        assert link.is_symlink()
-        assert link.resolve() == REPO / "shared" / library
+        copy = plugin / "scripts" / library
+        assert not copy.is_symlink()
+        assert copy.read_bytes() == (REPO / "shared" / library).read_bytes()
+
+
+# core.symlinks=false checks a link out as a file that holds only its target path
+def test_no_plugin_file_is_stored_as_a_symlink() -> None:
+    staged = subprocess.run(
+        ["git", "ls-files", "--stage", "--", "plugins", "shared"],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
+    assert staged
+    assert [line for line in staged if line.startswith("120000 ")] == []
 
 
 @pytest.mark.parametrize("plugin", PLUGINS, ids=lambda path: path.name)
